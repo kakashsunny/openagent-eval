@@ -35,6 +35,9 @@ llm:
   temperature: 0.0
 ```
 
+When using `config.yaml`, the shared `LLMConfig` default temperature is
+`0.0`. You can override it explicitly as shown above.
+
 ## Step 3 — Run
 
 ```bash
@@ -67,33 +70,55 @@ print(report.summary["metrics_summary"])
 |--------|------|---------|-------------|
 | `provider` | `str` | — | Must be `ollama`. |
 | `model` | `str` | `llama3.2` | Any pulled Ollama model. |
-| `temperature` | `float` | `0.7` | **Note:** defaults to `0.7` (not `0.0` like other providers). |
+| `temperature` | `float` | `0.0` via config; `0.7` when instantiated directly | Sampling temperature (0.0–2.0). |
 | `max_tokens` | `int \| null` | `null` | Caps completion length. |
-| `base_url` | `str` | `http://localhost:11434` | **Not settable via config** — see warning. |
-| `timeout` | `float` | `120.0` | **Not settable via config** — see warning. |
+| `base_url` | `str` | `http://localhost:11434` | Constructor option; not configurable through `LLMConfig`. |
+| `timeout` | `float` | `120.0` | Constructor option; not configurable through `LLMConfig`. |
 
-!!! warning "Defaults differ from other providers"
-    - `temperature` defaults to **`0.7`** here (set `0.0` for reproducible eval).
-    - `base_url` and `timeout` are **ignored when set via config** — the factory
-      only passes the `LLMConfig`, so Ollama always uses
-      `http://localhost:11434`. To point at a different host/port, instantiate
-      directly:
+!!! warning "Temperature defaults depend on how Ollama is created"
+    When OpenAgent Eval creates Ollama from `config.yaml` or an
+    `LLMConfig`, the shared `LLMConfig.temperature` default is **`0.0`**.
+    When you instantiate `Ollama()` directly without a config, its constructor
+    default is **`0.7`**. Set the temperature explicitly when you need a
+    particular sampling setting.
 
-      ```python
-      from openagent_eval.providers.llm.ollama import Ollama
-      llm = Ollama(model="llama3.2", base_url="http://192.168.1.10:11434")
-      ```
+!!! warning "Custom server URL and timeout require direct instantiation"
+    `base_url` and `timeout` are not fields on `LLMConfig`, so they cannot
+    be set through the normal provider factory/configuration path. To use a
+    different host or timeout, instantiate the provider directly:
 
-!!! warning "Different return type"
-    Ollama's `generate_with_usage(...)` returns a **`tuple[str, TokenUsage]`**
-    (not the `LLMResponse` that other providers return). The Engine handles this
-    internally, but be aware of it if you call the provider directly.
+    ```python
+    from openagent_eval.providers.llm.ollama import Ollama
+
+    llm = Ollama(
+        model="llama3.2",
+        base_url="http://192.168.1.10:11434",
+        timeout=180.0,
+    )
+    ```
+
+## Using the provider directly
+
+Both `generate_with_usage(...)` and `generate_with_usage_sync(...)` return an
+`LLMResponse`, not a `tuple[str, TokenUsage]`. The response contains the
+generated `content`, model name, token `usage`, provider name, and request
+`latency_ms`.
+
+For example:
+
+```python
+response = await llm.generate_with_usage("What is RAG?")
+print(response.content)
+print(response.usage.total_tokens)
+```
 
 ## Troubleshooting
 
 - **Connection refused** — make sure `ollama serve` is running and the model is
   pulled (`ollama list`).
-- **Non-deterministic scores** — set `temperature: 0.0` (default is `0.7`).
+- **Unexpected sampling behaviour** — check how the provider was constructed:
+  configured runs default to temperature `0.0`, while direct `Ollama()`
+  construction defaults to `0.7`.
 
 ## Related
 
