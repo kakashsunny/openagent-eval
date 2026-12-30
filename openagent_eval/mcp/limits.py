@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
 from openagent_eval.config.discovery import find_config_file
@@ -12,8 +13,6 @@ from openagent_eval.exceptions import OpenAgentEvalError
 from openagent_eval.exceptions.mcp import MCPRequestError
 
 if TYPE_CHECKING:
-    from pathlib import Path
-
     from openagent_eval.config.models import Config
     from openagent_eval.mcp.models import ServerSettings
 
@@ -50,7 +49,7 @@ def resolve_config_path(config_path: str | None, project_dir: Path) -> Path:
         raise MCPRequestError(f"Config {path} is outside the project {project}")
     if not path.is_file():
         raise MCPRequestError(f"Config file not found: {path}")
-    return cast(Path, path)
+    return cast("Path", path)
 
 
 def load_run_config(path: Path, limit: int | None = None) -> Config:
