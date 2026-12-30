@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 import pytest
+from tests.unit.test_mcp.conftest import make_settings, write_agent, write_rag_config
 
 from openagent_eval.config.models import Config, EmbedderConfig
 from openagent_eval.exceptions.mcp import MCPRequestError
@@ -15,7 +16,6 @@ from openagent_eval.mcp.limits import (
     reports_folder,
     resolve_config_path,
 )
-from tests.unit.test_mcp.conftest import make_settings, write_agent, write_rag_config
 
 if TYPE_CHECKING:
     from pathlib import Path
