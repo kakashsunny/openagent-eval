@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import os
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 from openagent_eval.config.discovery import find_config_file
 from openagent_eval.config.loader import load_config
@@ -50,7 +50,7 @@ def resolve_config_path(config_path: str | None, project_dir: Path) -> Path:
         raise MCPRequestError(f"Config {path} is outside the project {project}")
     if not path.is_file():
         raise MCPRequestError(f"Config file not found: {path}")
-    return path
+    return cast(Path, path)
 
 
 def load_run_config(path: Path, limit: int | None = None) -> Config:
@@ -134,14 +134,14 @@ def reports_folder(settings: ServerSettings) -> Path:
         MCPRequestError: If that config can't be loaded.
     """
     if settings.reports_dir is not None:
-        return settings.reports_dir
+        return cast(Path, settings.reports_dir)
     project = settings.project_dir.resolve()
     try:
         path = resolve_config_path(None, project)
     except MCPRequestError:
-        return project / "reports"
+        return cast(Path, project / "reports")
     try:
-        return project / load_run_config(path).report.output_dir
+        return cast(Path, project / load_run_config(path).report.output_dir)
     except OpenAgentEvalError as e:
         raise MCPRequestError(
             f"The reports folder is set in {path}, which can't be loaded: {e.message}"
